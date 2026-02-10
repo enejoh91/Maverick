@@ -1,0 +1,1325 @@
+import React, { useState, useEffect } from 'react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ComposedChart } from 'recharts';
+import { AlertTriangle, Power, Thermometer, MapPin, Clock, Building2, Zap, Battery, DollarSign, TrendingUp, Warehouse, Hospital } from 'lucide-react';
+
+// AEDC Tariff Bands (₦/kWh) - Abuja Electricity Distribution Company
+const AEDC_TARIFF_BANDS = {
+  'Band A': { rate: 225, description: '20+ hours supply' },
+  'Band B': { rate: 205, description: '16-20 hours supply' },
+  'Band C': { rate: 185, description: '12-16 hours supply' },
+  'Band D': { rate: 165, description: '8-12 hours supply' },
+  'Band E': { rate: 145, description: '<8 hours supply' }
+};
+
+// Generate FCT-specific data
+const generateFCTData = () => {
+  const healthFacilities = [
+    { name: 'Asokoro District Hospital', area: 'Asokoro', band: 'Band A' },
+    { name: 'Garki General Hospital', area: 'Garki', band: 'Band A' },
+    { name: 'Wuse Health Center', area: 'Wuse', band: 'Band B' },
+    { name: 'Gwarinpa Primary Healthcare', area: 'Gwarinpa', band: 'Band A' },
+    { name: 'Kubwa General Hospital', area: 'Kubwa', band: 'Band C' },
+    { name: 'Gwagwalada Specialist Hospital', area: 'Gwagwalada', band: 'Band C' },
+    { name: 'Bwari Health Center', area: 'Bwari', band: 'Band D' },
+    { name: 'Kuje General Hospital', area: 'Kuje', band: 'Band D' },
+    { name: 'Abaji Primary Healthcare', area: 'Abaji', band: 'Band E' },
+    { name: 'Kwali Health Center', area: 'Kwali', band: 'Band E' }
+  ];
+
+  const facilities = healthFacilities.map((hf, index) => {
+    const temp = 2 + Math.random() * 6;
+    const isOnMains = Math.random() > 0.3;
+    const powerOutageHours = Math.random() * 72; // Last 72 hours
+    const generatorHours = isOnMains ? 0 : Math.random() * 48;
+    const refrigeratorPowerKw = 0.15; // 150W average for vaccine refrigerator
+    
+    // Calculate power consumption and cost
+    const mainsHours = 72 - powerOutageHours;
+    const totalKwh = (mainsHours * refrigeratorPowerKw) + (generatorHours * refrigeratorPowerKw);
+    const tariffRate = AEDC_TARIFF_BANDS[hf.band].rate;
+    const powerCost = (totalKwh * tariffRate);
+
+    return {
+      id: `HF-${index + 1}`,
+      type: 'Health Facility',
+      name: hf.name,
+      area: hf.area,
+      equipmentType: 'Refrigerator',
+      temperature: parseFloat(temp.toFixed(1)),
+      targetMin: 2,
+      targetMax: 8,
+      currentPowerSource: isOnMains ? 'AEDC Mains' : 'Generator',
+      powerStatus: Math.random() > 0.05 ? 'Online' : 'Offline',
+      aedcBand: hf.band,
+      tariffRate: tariffRate,
+      powerOutageHours: parseFloat(powerOutageHours.toFixed(1)),
+      generatorRuntime: parseFloat(generatorHours.toFixed(1)),
+      outageDuration: powerOutageHours > 0 ? parseFloat((Math.random() * 12).toFixed(1)) : 0, // Current outage if any
+      batteryBackup: Math.floor(Math.random() * 100),
+      totalKwhConsumed: parseFloat(totalKwh.toFixed(2)),
+      powerCostNGN: parseFloat(powerCost.toFixed(2)),
+      lastUpdate: new Date(Date.now() - Math.random() * 1800000).toISOString(),
+      alertStatus: temp < 2 || temp > 8
+    };
+  });
+
+  // Add Municipal Area Council (LGA) Cold Store
+  const lgaTemp = 2 + Math.random() * 6;
+  const lgaPowerOutage = Math.random() * 72;
+  const lgaGeneratorHours = Math.random() > 0.7 ? 0 : Math.random() * 48;
+  const lgaColdStorePowerKw = 5.0; // 5kW for cold store
+  const lgaMainsHours = 72 - lgaPowerOutage;
+  const lgaTotalKwh = (lgaMainsHours * lgaColdStorePowerKw) + (lgaGeneratorHours * lgaColdStorePowerKw);
+  const lgaTariffRate = AEDC_TARIFF_BANDS['Band B'].rate;
+
+  facilities.push({
+    id: 'LGA-CS-1',
+    type: 'LGA Cold Store',
+    name: 'AMAC Cold Store',
+    area: 'Abuja Municipal Area Council',
+    equipmentType: 'Cold Room',
+    temperature: parseFloat(lgaTemp.toFixed(1)),
+    targetMin: 2,
+    targetMax: 8,
+    currentPowerSource: Math.random() > 0.3 ? 'AEDC Mains' : 'Generator',
+    powerStatus: Math.random() > 0.05 ? 'Online' : 'Offline',
+    aedcBand: 'Band B',
+    tariffRate: lgaTariffRate,
+    powerOutageHours: parseFloat(lgaPowerOutage.toFixed(1)),
+    generatorRuntime: parseFloat(lgaGeneratorHours.toFixed(1)),
+    outageDuration: lgaPowerOutage > 0 ? parseFloat((Math.random() * 12).toFixed(1)) : 0,
+    batteryBackup: Math.floor(Math.random() * 100),
+    totalKwhConsumed: parseFloat(lgaTotalKwh.toFixed(2)),
+    powerCostNGN: parseFloat((lgaTotalKwh * lgaTariffRate).toFixed(2)),
+    lastUpdate: new Date(Date.now() - Math.random() * 1800000).toISOString(),
+    alertStatus: lgaTemp < 2 || lgaTemp > 8
+  });
+
+  // Add State Cold Store
+  const stateTemp = 2 + Math.random() * 6;
+  const statePowerOutage = Math.random() * 72;
+  const stateGeneratorHours = Math.random() > 0.8 ? 0 : Math.random() * 48;
+  const stateColdStorePowerKw = 12.0; // 12kW for large state cold store
+  const stateMainsHours = 72 - statePowerOutage;
+  const stateTotalKwh = (stateMainsHours * stateColdStorePowerKw) + (stateGeneratorHours * stateColdStorePowerKw);
+  const stateTariffRate = AEDC_TARIFF_BANDS['Band A'].rate;
+
+  facilities.push({
+    id: 'STATE-CS-1',
+    type: 'State Cold Store',
+    name: 'FCT Central Cold Store',
+    area: 'Central Business District',
+    equipmentType: 'Cold Room',
+    temperature: parseFloat(stateTemp.toFixed(1)),
+    targetMin: 2,
+    targetMax: 8,
+    currentPowerSource: Math.random() > 0.2 ? 'AEDC Mains' : 'Generator',
+    powerStatus: Math.random() > 0.02 ? 'Online' : 'Offline',
+    aedcBand: 'Band A',
+    tariffRate: stateTariffRate,
+    powerOutageHours: parseFloat(statePowerOutage.toFixed(1)),
+    generatorRuntime: parseFloat(stateGeneratorHours.toFixed(1)),
+    outageDuration: statePowerOutage > 0 ? parseFloat((Math.random() * 8).toFixed(1)) : 0,
+    batteryBackup: Math.floor(Math.random() * 100),
+    totalKwhConsumed: parseFloat(stateTotalKwh.toFixed(2)),
+    powerCostNGN: parseFloat((stateTotalKwh * stateTariffRate).toFixed(2)),
+    lastUpdate: new Date(Date.now() - Math.random() * 1800000).toISOString(),
+    alertStatus: stateTemp < 2 || stateTemp > 8
+  });
+
+  return facilities;
+};
+
+// Generate 24-hour temperature history for a facility
+const generateTempHistory = (currentTemp) => {
+  const history = [];
+  let temp = currentTemp;
+  for (let i = 23; i >= 0; i--) {
+    temp = temp + (Math.random() - 0.5) * 1.5;
+    temp = Math.max(0, Math.min(12, temp));
+    history.push({
+      time: i === 0 ? 'Now' : `${i}h ago`,
+      temperature: parseFloat(temp.toFixed(1)),
+      targetMin: 2,
+      targetMax: 8
+    });
+  }
+  return history.reverse();
+};
+
+// Generate power history
+const generatePowerHistory = () => {
+  const history = [];
+  for (let i = 23; i >= 0; i--) {
+    const source = Math.random() > 0.7 ? 'Generator' : Math.random() > 0.1 ? 'AEDC Mains' : 'Offline';
+    history.push({
+      time: i === 0 ? 'Now' : `${i}h ago`,
+      source: source,
+      status: source === 'Offline' ? 0 : 1
+    });
+  }
+  return history.reverse();
+};
+
+const FCTColdChainDashboard = () => {
+  const [facilities, setFacilities] = useState([]);
+  const [selectedFacility, setSelectedFacility] = useState(null);
+  const [viewMode, setViewMode] = useState('overview');
+  const [tempHistory, setTempHistory] = useState([]);
+  const [powerHistory, setPowerHistory] = useState([]);
+
+  useEffect(() => {
+    const data = generateFCTData();
+    setFacilities(data);
+    setTempHistory(generateTempHistory(data[0]?.temperature || 5));
+    setPowerHistory(generatePowerHistory());
+
+    // Simulate real-time updates every 30 seconds
+    const interval = setInterval(() => {
+      setFacilities(prev => prev.map(f => {
+        const newTemp = 2 + Math.random() * 6;
+        return {
+          ...f,
+          temperature: parseFloat(newTemp.toFixed(1)),
+          lastUpdate: new Date().toISOString(),
+          alertStatus: newTemp < 2 || newTemp > 8
+        };
+      }));
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const healthFacilities = facilities.filter(f => f.type === 'Health Facility');
+  const lgaColdStore = facilities.find(f => f.type === 'LGA Cold Store');
+  const stateColdStore = facilities.find(f => f.type === 'State Cold Store');
+
+  const totalPowerCost = facilities.reduce((sum, f) => sum + f.powerCostNGN, 0);
+  const totalDowntime = facilities.reduce((sum, f) => sum + f.powerOutageHours, 0);
+  const totalGeneratorRuntime = facilities.reduce((sum, f) => sum + f.generatorRuntime, 0);
+  const alerts = facilities.filter(f => f.alertStatus || f.powerStatus === 'Offline');
+  const avgTemp = facilities.reduce((sum, f) => sum + f.temperature, 0) / facilities.length;
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)',
+      color: '#f1f5f9',
+      fontFamily: '"Plus Jakarta Sans", -apple-system, sans-serif'
+    }}>
+      {/* Header */}
+      <header style={{
+        background: 'rgba(15, 23, 42, 0.95)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(56, 189, 248, 0.2)',
+        padding: '1.75rem 2.5rem',
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+        boxShadow: '0 4px 30px rgba(0, 0, 0, 0.5)'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h1 style={{
+              margin: 0,
+              fontSize: '2.25rem',
+              fontWeight: 800,
+              background: 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 50%, #0284c7 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.03em'
+            }}>
+              FCT Cold Chain Monitor
+            </h1>
+            <p style={{ margin: '0.5rem 0 0 0', color: '#94a3b8', fontSize: '0.95rem', fontWeight: 500 }}>
+              Federal Capital Territory • Vaccination Storage & Power Management
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <div style={{
+              background: 'rgba(14, 165, 233, 0.15)',
+              border: '1px solid rgba(14, 165, 233, 0.3)',
+              padding: '0.65rem 1.25rem',
+              borderRadius: '0.75rem',
+              fontSize: '0.875rem',
+              fontWeight: 700,
+              color: '#38bdf8'
+            }}>
+              AEDC Powered
+            </div>
+            <div style={{
+              background: alerts.length > 0 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+              border: `1px solid ${alerts.length > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.35)'}`,
+              padding: '0.65rem 1.25rem',
+              borderRadius: '0.75rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.65rem'
+            }}>
+              <AlertTriangle size={20} color={alerts.length > 0 ? '#ef4444' : '#22c55e'} />
+              <span style={{ fontSize: '0.875rem', fontWeight: 700 }}>
+                {alerts.length} {alerts.length === 1 ? 'Alert' : 'Alerts'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Quick Stats Bar */}
+      <div style={{
+        background: 'rgba(30, 41, 59, 0.6)',
+        padding: '1.5rem 2.5rem',
+        borderBottom: '1px solid rgba(56, 189, 248, 0.15)',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '2rem'
+      }}>
+        <QuickStat label="Facilities" value="12" sublabel="10 HF + 2 Cold Stores" />
+        <QuickStat label="Avg Temperature" value={`${avgTemp.toFixed(1)}°C`} sublabel="Target: 2-8°C" />
+        <QuickStat label="Total Power Cost" value={`₦${totalPowerCost.toLocaleString()}`} sublabel="Last 72 hours" />
+        <QuickStat label="Total Downtime" value={`${totalDowntime.toFixed(0)}h`} sublabel="All facilities" />
+      </div>
+
+      {/* Navigation */}
+      <div style={{
+        background: 'rgba(15, 23, 42, 0.7)',
+        padding: '1.25rem 2.5rem',
+        borderBottom: '1px solid rgba(56, 189, 248, 0.1)'
+      }}>
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          {['overview', 'facilities', 'power-cost'].map(mode => (
+            <button
+              key={mode}
+              onClick={() => setViewMode(mode)}
+              style={{
+                background: viewMode === mode ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                border: viewMode === mode ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(148, 163, 184, 0.2)',
+                color: viewMode === mode ? '#38bdf8' : '#94a3b8',
+                padding: '0.65rem 1.75rem',
+                borderRadius: '0.75rem',
+                cursor: 'pointer',
+                fontSize: '0.875rem',
+                fontWeight: 700,
+                textTransform: 'capitalize',
+                transition: 'all 0.2s ease',
+                letterSpacing: '0.02em'
+              }}
+            >
+              {mode.replace('-', ' & ')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div style={{ padding: '2.5rem' }}>
+        {viewMode === 'overview' && (
+          <>
+            {/* Key Metrics */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: '1.5rem',
+              marginBottom: '2.5rem'
+            }}>
+              <MetricCard
+                icon={<Thermometer size={28} />}
+                title="Average Temperature"
+                value={`${avgTemp.toFixed(1)}°C`}
+                subtitle="All facilities in compliance range"
+                trend={avgTemp <= 8 && avgTemp >= 2 ? '+0.2°C from target' : 'Outside range'}
+                trendPositive={avgTemp <= 8 && avgTemp >= 2}
+                color="#38bdf8"
+              />
+              <MetricCard
+                icon={<DollarSign size={28} />}
+                title="Total Power Cost (72h)"
+                value={`₦${totalPowerCost.toLocaleString()}`}
+                subtitle="Based on AEDC tariff bands"
+                trend={`${facilities.length} facilities`}
+                trendPositive={true}
+                color="#22c55e"
+              />
+              <MetricCard
+                icon={<Zap size={28} />}
+                title="Generator Runtime"
+                value={`${totalGeneratorRuntime.toFixed(1)}h`}
+                subtitle="Combined across all sites"
+                trend={`${((totalGeneratorRuntime / (facilities.length * 72)) * 100).toFixed(1)}% of time`}
+                trendPositive={false}
+                color="#f59e0b"
+              />
+              <MetricCard
+                icon={<Clock size={28} />}
+                title="Power Outages"
+                value={`${totalDowntime.toFixed(0)}h`}
+                subtitle="Total downtime recorded"
+                trend={`${alerts.filter(a => a.powerStatus === 'Offline').length} currently offline`}
+                trendPositive={false}
+                color="#ef4444"
+              />
+            </div>
+
+            {/* Charts Section */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(550px, 1fr))',
+              gap: '1.5rem',
+              marginBottom: '2.5rem'
+            }}>
+              <ChartCard title="Temperature Monitoring (24 Hours)">
+                <ResponsiveContainer width="100%" height={320}>
+                  <AreaChart data={tempHistory}>
+                    <defs>
+                      <linearGradient id="tempGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4}/>
+                        <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+                    <XAxis dataKey="time" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+                    <YAxis stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} domain={[0, 12]} />
+                    <Tooltip
+                      contentStyle={{
+                        background: 'rgba(15, 23, 42, 0.98)',
+                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        borderRadius: '0.75rem',
+                        color: '#f1f5f9',
+                        fontWeight: 600
+                      }}
+                    />
+                    <Area type="monotone" dataKey="temperature" stroke="#38bdf8" strokeWidth={3} fill="url(#tempGradient)" />
+                    <Line type="monotone" dataKey="targetMax" stroke="#ef4444" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                    <Line type="monotone" dataKey="targetMin" stroke="#ef4444" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </ChartCard>
+
+              <ChartCard title="AEDC Band Distribution & Costs">
+                <ResponsiveContainer width="100%" height={320}>
+                  <BarChart data={Object.keys(AEDC_TARIFF_BANDS).map(band => ({
+                    band: band,
+                    facilities: facilities.filter(f => f.aedcBand === band).length,
+                    totalCost: facilities.filter(f => f.aedcBand === band).reduce((sum, f) => sum + f.powerCostNGN, 0)
+                  }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+                    <XAxis dataKey="band" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+                    <YAxis yAxisId="left" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+                    <YAxis yAxisId="right" orientation="right" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+                    <Tooltip
+                      contentStyle={{
+                        background: 'rgba(15, 23, 42, 0.98)',
+                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        borderRadius: '0.75rem',
+                        color: '#f1f5f9',
+                        fontWeight: 600
+                      }}
+                    />
+                    <Legend />
+                    <Bar yAxisId="left" dataKey="facilities" fill="#38bdf8" name="Facilities" />
+                    <Bar yAxisId="right" dataKey="totalCost" fill="#22c55e" name="Cost (₦)" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartCard>
+            </div>
+
+            {/* Facility Categories */}
+            <FacilitySection
+              title="Health Facilities"
+              subtitle="10 Refrigerators across FCT"
+              icon={<Hospital size={24} />}
+              facilities={healthFacilities}
+              onSelect={setSelectedFacility}
+            />
+
+            {lgaColdStore && (
+              <FacilitySection
+                title="LGA Cold Store"
+                subtitle="Municipal Area Council Level"
+                icon={<Warehouse size={24} />}
+                facilities={[lgaColdStore]}
+                onSelect={setSelectedFacility}
+              />
+            )}
+
+            {stateColdStore && (
+              <FacilitySection
+                title="State Cold Store"
+                subtitle="FCT Central Storage Facility"
+                icon={<Building2 size={24} />}
+                facilities={[stateColdStore]}
+                onSelect={setSelectedFacility}
+              />
+            )}
+          </>
+        )}
+
+        {viewMode === 'facilities' && (
+          <DetailedFacilityView facilities={facilities} onSelect={setSelectedFacility} />
+        )}
+
+        {viewMode === 'power-cost' && (
+          <PowerCostAnalysis facilities={facilities} />
+        )}
+      </div>
+
+      {/* Facility Detail Modal */}
+      {selectedFacility && (
+        <FacilityDetailModal
+          facility={selectedFacility}
+          onClose={() => setSelectedFacility(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+const QuickStat = ({ label, value, sublabel }) => (
+  <div>
+    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+      {label}
+    </div>
+    <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f1f5f9', marginBottom: '0.25rem' }}>
+      {value}
+    </div>
+    <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>
+      {sublabel}
+    </div>
+  </div>
+);
+
+const MetricCard = ({ icon, title, value, subtitle, trend, trendPositive, color }) => (
+  <div style={{
+    background: 'rgba(30, 41, 59, 0.7)',
+    backdropFilter: 'blur(15px)',
+    border: '1px solid rgba(56, 189, 248, 0.2)',
+    borderRadius: '1.25rem',
+    padding: '2rem',
+    transition: 'all 0.3s ease',
+    position: 'relative',
+    overflow: 'hidden'
+  }}>
+    <div style={{
+      position: 'absolute',
+      top: '-20px',
+      right: '-20px',
+      width: '120px',
+      height: '120px',
+      background: `radial-gradient(circle, ${color}15 0%, transparent 70%)`,
+      pointerEvents: 'none'
+    }} />
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+      <div style={{
+        background: `${color}22`,
+        border: `1px solid ${color}44`,
+        padding: '1rem',
+        borderRadius: '1rem',
+        color: color
+      }}>
+        {icon}
+      </div>
+    </div>
+    <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#f1f5f9', marginBottom: '0.5rem', lineHeight: 1 }}>
+      {value}
+    </div>
+    <div style={{ fontSize: '0.95rem', color: '#cbd5e1', fontWeight: 600, marginBottom: '0.75rem' }}>
+      {title}
+    </div>
+    <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.75rem' }}>
+      {subtitle}
+    </div>
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '0.5rem',
+      fontSize: '0.8rem',
+      color: trendPositive ? '#22c55e' : '#f59e0b',
+      fontWeight: 600
+    }}>
+      <TrendingUp size={14} style={{ transform: trendPositive ? 'rotate(0deg)' : 'rotate(180deg)' }} />
+      {trend}
+    </div>
+  </div>
+);
+
+const ChartCard = ({ title, children }) => (
+  <div style={{
+    background: 'rgba(30, 41, 59, 0.7)',
+    backdropFilter: 'blur(15px)',
+    border: '1px solid rgba(56, 189, 248, 0.2)',
+    borderRadius: '1.25rem',
+    padding: '2rem'
+  }}>
+    <h3 style={{
+      fontSize: '1.1rem',
+      fontWeight: 700,
+      marginBottom: '1.75rem',
+      color: '#f1f5f9',
+      letterSpacing: '-0.01em'
+    }}>
+      {title}
+    </h3>
+    {children}
+  </div>
+);
+
+const FacilitySection = ({ title, subtitle, icon, facilities, onSelect }) => (
+  <div style={{ marginBottom: '2.5rem' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
+      <div style={{
+        background: 'rgba(56, 189, 248, 0.2)',
+        border: '1px solid rgba(56, 189, 248, 0.4)',
+        padding: '0.75rem',
+        borderRadius: '0.75rem',
+        color: '#38bdf8'
+      }}>
+        {icon}
+      </div>
+      <div>
+        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#f1f5f9', letterSpacing: '-0.02em' }}>
+          {title}
+        </h2>
+        <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: '#94a3b8', fontWeight: 500 }}>
+          {subtitle}
+        </p>
+      </div>
+    </div>
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+      gap: '1.25rem'
+    }}>
+      {facilities.map(facility => (
+        <FacilityCard key={facility.id} facility={facility} onClick={() => onSelect(facility)} />
+      ))}
+    </div>
+  </div>
+);
+
+const FacilityCard = ({ facility, onClick }) => {
+  const tempInRange = facility.temperature >= facility.targetMin && facility.temperature <= facility.targetMax;
+  const isAlert = facility.alertStatus || facility.powerStatus === 'Offline';
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        background: isAlert ? 'rgba(239, 68, 68, 0.12)' : 'rgba(30, 41, 59, 0.7)',
+        backdropFilter: 'blur(15px)',
+        border: `1px solid ${isAlert ? 'rgba(239, 68, 68, 0.4)' : 'rgba(56, 189, 248, 0.25)'}`,
+        borderRadius: '1rem',
+        padding: '1.5rem',
+        cursor: 'pointer',
+        transition: 'all 0.25s ease'
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'translateY(-4px)';
+        e.currentTarget.style.boxShadow = '0 12px 32px rgba(0, 0, 0, 0.4)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'translateY(0)';
+        e.currentTarget.style.boxShadow = 'none';
+      }}
+    >
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+            {facility.type === 'Health Facility' ? <Hospital size={16} color="#38bdf8" /> : <Warehouse size={16} color="#38bdf8" />}
+            <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#f1f5f9' }}>
+              {facility.name}
+            </h4>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#94a3b8', fontWeight: 500 }}>
+            <MapPin size={13} />
+            <span>{facility.area}</span>
+          </div>
+          <div style={{ 
+            marginTop: '0.5rem',
+            display: 'inline-block',
+            background: 'rgba(56, 189, 248, 0.15)',
+            border: '1px solid rgba(56, 189, 248, 0.3)',
+            padding: '0.25rem 0.65rem',
+            borderRadius: '0.5rem',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            color: '#38bdf8'
+          }}>
+            {facility.equipmentType}
+          </div>
+        </div>
+        {isAlert && <AlertTriangle size={22} color="#ef4444" />}
+      </div>
+
+      {/* Primary Metrics */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr 1fr',
+        gap: '1rem',
+        marginBottom: '1.25rem',
+        paddingBottom: '1.25rem',
+        borderBottom: '1px solid rgba(56, 189, 248, 0.15)'
+      }}>
+        <div>
+          <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, marginBottom: '0.4rem' }}>
+            Temperature
+          </div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: tempInRange ? '#22c55e' : '#ef4444' }}>
+            {facility.temperature}°C
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, marginBottom: '0.4rem' }}>
+            Power
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {facility.powerStatus === 'Offline' ? (
+              <Power size={18} color="#ef4444" />
+            ) : facility.currentPowerSource.includes('Generator') ? (
+              <Zap size={18} color="#f59e0b" />
+            ) : (
+              <Power size={18} color="#22c55e" />
+            )}
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f1f5f9' }}>
+              {facility.powerStatus === 'Offline' ? 'Offline' : facility.currentPowerSource.replace('AEDC ', '')}
+            </span>
+          </div>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, marginBottom: '0.4rem' }}>
+            AEDC Band
+          </div>
+          <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#38bdf8' }}>
+            {facility.aedcBand}
+          </div>
+          <div style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '0.15rem' }}>
+            ₦{facility.tariffRate}/kWh
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary Metrics */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.8rem' }}>
+        <div>
+          <div style={{ color: '#64748b', marginBottom: '0.25rem', fontWeight: 600 }}>Power Cost (72h)</div>
+          <div style={{ fontWeight: 800, color: '#22c55e', fontSize: '0.95rem' }}>₦{facility.powerCostNGN.toLocaleString()}</div>
+        </div>
+        <div>
+          <div style={{ color: '#64748b', marginBottom: '0.25rem', fontWeight: 600 }}>Total Downtime</div>
+          <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.95rem' }}>{facility.powerOutageHours.toFixed(1)}h</div>
+        </div>
+        <div>
+          <div style={{ color: '#64748b', marginBottom: '0.25rem', fontWeight: 600 }}>Generator Runtime</div>
+          <div style={{ fontWeight: 800, color: '#f59e0b', fontSize: '0.95rem' }}>{facility.generatorRuntime.toFixed(1)}h</div>
+        </div>
+        <div>
+          <div style={{ color: '#64748b', marginBottom: '0.25rem', fontWeight: 600 }}>Current Outage</div>
+          <div style={{ fontWeight: 800, color: facility.outageDuration > 0 ? '#ef4444' : '#22c55e', fontSize: '0.95rem' }}>
+            {facility.outageDuration > 0 ? `${facility.outageDuration}h` : 'None'}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{
+        marginTop: '1.25rem',
+        paddingTop: '1rem',
+        borderTop: '1px solid rgba(56, 189, 248, 0.1)',
+        fontSize: '0.7rem',
+        color: '#64748b',
+        display: 'flex',
+        justifyContent: 'space-between',
+        fontWeight: 600
+      }}>
+        <span>kWh: {facility.totalKwhConsumed}</span>
+        <span>Updated: {new Date(facility.lastUpdate).toLocaleTimeString()}</span>
+      </div>
+    </div>
+  );
+};
+
+const DetailedFacilityView = ({ facilities, onSelect }) => {
+  const healthFacilities = facilities.filter(f => f.type === 'Health Facility');
+  const coldStores = facilities.filter(f => f.type !== 'Health Facility');
+
+  return (
+    <div>
+      <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '2rem', color: '#f1f5f9' }}>
+        All Facilities - Detailed View
+      </h2>
+
+      <div style={{ marginBottom: '3rem' }}>
+        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem', color: '#38bdf8' }}>
+          Health Facilities ({healthFacilities.length})
+        </h3>
+        <div style={{ overflowX: 'auto' }}>
+          <FacilityTable facilities={healthFacilities} onSelect={onSelect} />
+        </div>
+      </div>
+
+      <div>
+        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem', color: '#38bdf8' }}>
+          Cold Stores ({coldStores.length})
+        </h3>
+        <div style={{ overflowX: 'auto' }}>
+          <FacilityTable facilities={coldStores} onSelect={onSelect} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FacilityTable = ({ facilities, onSelect }) => (
+  <table style={{
+    width: '100%',
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    background: 'rgba(30, 41, 59, 0.7)',
+    backdropFilter: 'blur(15px)',
+    border: '1px solid rgba(56, 189, 248, 0.2)',
+    borderRadius: '1rem',
+    overflow: 'hidden'
+  }}>
+    <thead>
+      <tr style={{ background: 'rgba(15, 23, 42, 0.8)' }}>
+        <th style={tableHeaderStyle}>Facility</th>
+        <th style={tableHeaderStyle}>Area</th>
+        <th style={tableHeaderStyle}>Temp (°C)</th>
+        <th style={tableHeaderStyle}>Power Source</th>
+        <th style={tableHeaderStyle}>AEDC Band</th>
+        <th style={tableHeaderStyle}>Downtime (h)</th>
+        <th style={tableHeaderStyle}>Generator (h)</th>
+        <th style={tableHeaderStyle}>Outage Now</th>
+        <th style={tableHeaderStyle}>Cost (₦)</th>
+        <th style={tableHeaderStyle}>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {facilities.map((facility, index) => {
+        const tempInRange = facility.temperature >= 2 && facility.temperature <= 8;
+        return (
+          <tr key={facility.id} style={{
+            borderBottom: index < facilities.length - 1 ? '1px solid rgba(56, 189, 248, 0.1)' : 'none',
+            transition: 'background 0.2s ease'
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(56, 189, 248, 0.08)'}
+          onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+          >
+            <td style={tableCellStyle}>
+              <div style={{ fontWeight: 700, color: '#f1f5f9', marginBottom: '0.25rem' }}>{facility.name}</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{facility.equipmentType}</div>
+            </td>
+            <td style={tableCellStyle}>{facility.area}</td>
+            <td style={{...tableCellStyle, fontWeight: 800, color: tempInRange ? '#22c55e' : '#ef4444'}}>
+              {facility.temperature}
+            </td>
+            <td style={tableCellStyle}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {facility.currentPowerSource.includes('Generator') ? (
+                  <Zap size={16} color="#f59e0b" />
+                ) : (
+                  <Power size={16} color="#22c55e" />
+                )}
+                <span style={{ fontSize: '0.85rem' }}>{facility.currentPowerSource}</span>
+              </div>
+            </td>
+            <td style={tableCellStyle}>
+              <div style={{ fontWeight: 700, color: '#38bdf8' }}>{facility.aedcBand}</div>
+              <div style={{ fontSize: '0.7rem', color: '#64748b' }}>₦{facility.tariffRate}/kWh</div>
+            </td>
+            <td style={{...tableCellStyle, color: '#f59e0b', fontWeight: 700}}>{facility.powerOutageHours.toFixed(1)}</td>
+            <td style={{...tableCellStyle, color: '#f59e0b', fontWeight: 700}}>{facility.generatorRuntime.toFixed(1)}</td>
+            <td style={{...tableCellStyle, fontWeight: 700, color: facility.outageDuration > 0 ? '#ef4444' : '#22c55e'}}>
+              {facility.outageDuration > 0 ? `${facility.outageDuration}h` : 'No'}
+            </td>
+            <td style={{...tableCellStyle, color: '#22c55e', fontWeight: 800}}>
+              {facility.powerCostNGN.toLocaleString()}
+            </td>
+            <td style={tableCellStyle}>
+              <button
+                onClick={() => onSelect(facility)}
+                style={{
+                  background: 'rgba(56, 189, 248, 0.2)',
+                  border: '1px solid rgba(56, 189, 248, 0.4)',
+                  color: '#38bdf8',
+                  padding: '0.4rem 0.9rem',
+                  borderRadius: '0.5rem',
+                  cursor: 'pointer',
+                  fontSize: '0.75rem',
+                  fontWeight: 700
+                }}
+              >
+                Details
+              </button>
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+);
+
+const tableHeaderStyle = {
+  padding: '1rem',
+  textAlign: 'left',
+  fontSize: '0.75rem',
+  fontWeight: 800,
+  color: '#94a3b8',
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em'
+};
+
+const tableCellStyle = {
+  padding: '1rem',
+  fontSize: '0.85rem',
+  color: '#cbd5e1'
+};
+
+const PowerCostAnalysis = ({ facilities }) => {
+  const totalCost = facilities.reduce((sum, f) => sum + f.powerCostNGN, 0);
+  const totalKwh = facilities.reduce((sum, f) => sum + f.totalKwhConsumed, 0);
+
+  const costByBand = Object.keys(AEDC_TARIFF_BANDS).map(band => {
+    const bandFacilities = facilities.filter(f => f.aedcBand === band);
+    return {
+      band,
+      facilities: bandFacilities.length,
+      cost: bandFacilities.reduce((sum, f) => sum + f.powerCostNGN, 0),
+      kwh: bandFacilities.reduce((sum, f) => sum + f.totalKwhConsumed, 0),
+      rate: AEDC_TARIFF_BANDS[band].rate,
+      description: AEDC_TARIFF_BANDS[band].description
+    };
+  }).filter(b => b.facilities > 0);
+
+  const costByType = [
+    {
+      type: 'Health Facilities',
+      facilities: facilities.filter(f => f.type === 'Health Facility').length,
+      cost: facilities.filter(f => f.type === 'Health Facility').reduce((sum, f) => sum + f.powerCostNGN, 0),
+      kwh: facilities.filter(f => f.type === 'Health Facility').reduce((sum, f) => sum + f.totalKwhConsumed, 0)
+    },
+    {
+      type: 'LGA Cold Store',
+      facilities: facilities.filter(f => f.type === 'LGA Cold Store').length,
+      cost: facilities.filter(f => f.type === 'LGA Cold Store').reduce((sum, f) => sum + f.powerCostNGN, 0),
+      kwh: facilities.filter(f => f.type === 'LGA Cold Store').reduce((sum, f) => sum + f.totalKwhConsumed, 0)
+    },
+    {
+      type: 'State Cold Store',
+      facilities: facilities.filter(f => f.type === 'State Cold Store').length,
+      cost: facilities.filter(f => f.type === 'State Cold Store').reduce((sum, f) => sum + f.powerCostNGN, 0),
+      kwh: facilities.filter(f => f.type === 'State Cold Store').reduce((sum, f) => sum + f.totalKwhConsumed, 0)
+    }
+  ];
+
+  return (
+    <div>
+      <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '2rem', color: '#f1f5f9' }}>
+        Power Cost Analysis (AEDC Tariff)
+      </h2>
+
+      {/* Summary Cards */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gap: '1.5rem',
+        marginBottom: '2.5rem'
+      }}>
+        <div style={{
+          background: 'rgba(34, 197, 94, 0.15)',
+          border: '1px solid rgba(34, 197, 94, 0.3)',
+          borderRadius: '1.25rem',
+          padding: '2rem'
+        }}>
+          <DollarSign size={32} color="#22c55e" style={{ marginBottom: '1rem' }} />
+          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#22c55e', marginBottom: '0.5rem' }}>
+            ₦{totalCost.toLocaleString()}
+          </div>
+          <div style={{ fontSize: '0.95rem', color: '#cbd5e1', fontWeight: 600 }}>
+            Total Power Cost (72h)
+          </div>
+        </div>
+
+        <div style={{
+          background: 'rgba(56, 189, 248, 0.15)',
+          border: '1px solid rgba(56, 189, 248, 0.3)',
+          borderRadius: '1.25rem',
+          padding: '2rem'
+        }}>
+          <Zap size={32} color="#38bdf8" style={{ marginBottom: '1rem' }} />
+          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.5rem' }}>
+            {totalKwh.toFixed(1)} kWh
+          </div>
+          <div style={{ fontSize: '0.95rem', color: '#cbd5e1', fontWeight: 600 }}>
+            Total Energy Consumed
+          </div>
+        </div>
+
+        <div style={{
+          background: 'rgba(245, 158, 11, 0.15)',
+          border: '1px solid rgba(245, 158, 11, 0.3)',
+          borderRadius: '1.25rem',
+          padding: '2rem'
+        }}>
+          <Battery size={32} color="#f59e0b" style={{ marginBottom: '1rem' }} />
+          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#f59e0b', marginBottom: '0.5rem' }}>
+            ₦{(totalCost / totalKwh).toFixed(2)}
+          </div>
+          <div style={{ fontSize: '0.95rem', color: '#cbd5e1', fontWeight: 600 }}>
+            Average Cost per kWh
+          </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(550px, 1fr))',
+        gap: '1.5rem',
+        marginBottom: '2.5rem'
+      }}>
+        <ChartCard title="Cost by AEDC Tariff Band">
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart data={costByBand}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis dataKey="band" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+              <YAxis stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+              <Tooltip
+                contentStyle={{
+                  background: 'rgba(15, 23, 42, 0.98)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderRadius: '0.75rem',
+                  color: '#f1f5f9',
+                  fontWeight: 600
+                }}
+              />
+              <Bar dataKey="cost" fill="#22c55e" name="Total Cost (₦)" />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title="Cost by Facility Type">
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart data={costByType}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis dataKey="type" stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+              <YAxis stroke="#94a3b8" style={{ fontSize: '0.75rem', fontWeight: 600 }} />
+              <Tooltip
+                contentStyle={{
+                  background: 'rgba(15, 23, 42, 0.98)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderRadius: '0.75rem',
+                  color: '#f1f5f9',
+                  fontWeight: 600
+                }}
+              />
+              <Bar dataKey="cost" fill="#38bdf8" name="Cost (₦)" />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      {/* AEDC Band Breakdown */}
+      <div>
+        <h3 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '1.5rem', color: '#f1f5f9' }}>
+          AEDC Tariff Band Breakdown
+        </h3>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+          gap: '1.25rem'
+        }}>
+          {costByBand.map(band => (
+            <div key={band.band} style={{
+              background: 'rgba(30, 41, 59, 0.7)',
+              border: '1px solid rgba(56, 189, 248, 0.25)',
+              borderRadius: '1rem',
+              padding: '1.75rem'
+            }}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                marginBottom: '1.25rem'
+              }}>
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.25rem' }}>
+                    {band.band}
+                  </h4>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', fontWeight: 500 }}>
+                    {band.description}
+                  </p>
+                </div>
+                <div style={{
+                  background: 'rgba(56, 189, 248, 0.2)',
+                  border: '1px solid rgba(56, 189, 248, 0.4)',
+                  padding: '0.4rem 0.8rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: '#38bdf8'
+                }}>
+                  {band.facilities} Facilities
+                </div>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '1rem',
+                marginBottom: '1rem'
+              }}>
+                <div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '0.4rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Tariff Rate
+                  </div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f1f5f9' }}>
+                    ₦{band.rate}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b' }}>per kWh</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '0.4rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Total Cost
+                  </div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#22c55e' }}>
+                    ₦{band.cost.toLocaleString()}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b' }}>72 hours</div>
+                </div>
+              </div>
+
+              <div style={{
+                paddingTop: '1rem',
+                borderTop: '1px solid rgba(56, 189, 248, 0.15)',
+                fontSize: '0.8rem',
+                color: '#94a3b8',
+                fontWeight: 600
+              }}>
+                Energy Consumed: <span style={{ color: '#38bdf8', fontWeight: 800 }}>{band.kwh.toFixed(2)} kWh</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FacilityDetailModal = ({ facility, onClose }) => {
+  const tempHistory = generateTempHistory(facility.temperature);
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'rgba(0, 0, 0, 0.85)',
+        backdropFilter: 'blur(12px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+        padding: '2rem'
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: 'rgba(15, 23, 42, 0.98)',
+          border: '1px solid rgba(56, 189, 248, 0.3)',
+          borderRadius: '1.5rem',
+          padding: '2.5rem',
+          maxWidth: '900px',
+          width: '100%',
+          maxHeight: '90vh',
+          overflow: 'auto'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem' }}>
+          <div>
+            <div style={{
+              display: 'inline-block',
+              background: 'rgba(56, 189, 248, 0.2)',
+              border: '1px solid rgba(56, 189, 248, 0.4)',
+              padding: '0.4rem 0.9rem',
+              borderRadius: '0.5rem',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              color: '#38bdf8',
+              marginBottom: '0.75rem'
+            }}>
+              {facility.type}
+            </div>
+            <h2 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, color: '#f1f5f9', marginBottom: '0.5rem' }}>
+              {facility.name}
+            </h2>
+            <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.95rem', fontWeight: 500 }}>
+              {facility.area}, FCT • {facility.equipmentType}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'rgba(239, 68, 68, 0.2)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              color: '#ef4444',
+              padding: '0.65rem 1.25rem',
+              borderRadius: '0.75rem',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: '0.875rem'
+            }}
+          >
+            Close
+          </button>
+        </div>
+
+        {/* Metrics Grid */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gap: '1.25rem',
+          marginBottom: '2.5rem'
+        }}>
+          <MetricBox
+            label="Current Temperature"
+            value={`${facility.temperature}°C`}
+            sublabel="Target: 2-8°C"
+            color={facility.temperature >= 2 && facility.temperature <= 8 ? '#22c55e' : '#ef4444'}
+          />
+          <MetricBox
+            label="Power Source"
+            value={facility.currentPowerSource}
+            sublabel={facility.powerStatus}
+            color={facility.powerStatus === 'Offline' ? '#ef4444' : '#22c55e'}
+          />
+          <MetricBox
+            label="AEDC Tariff Band"
+            value={facility.aedcBand}
+            sublabel={`₦${facility.tariffRate}/kWh`}
+            color="#38bdf8"
+          />
+          <MetricBox
+            label="Battery Backup"
+            value={`${facility.batteryBackup}%`}
+            sublabel="Remaining"
+            color="#f59e0b"
+          />
+          <MetricBox
+            label="Power Cost (72h)"
+            value={`₦${facility.powerCostNGN.toLocaleString()}`}
+            sublabel={`${facility.totalKwhConsumed} kWh`}
+            color="#22c55e"
+          />
+          <MetricBox
+            label="Total Downtime"
+            value={`${facility.powerOutageHours.toFixed(1)}h`}
+            sublabel="Last 72 hours"
+            color="#ef4444"
+          />
+          <MetricBox
+            label="Generator Runtime"
+            value={`${facility.generatorRuntime.toFixed(1)}h`}
+            sublabel="Last 72 hours"
+            color="#f59e0b"
+          />
+          <MetricBox
+            label="Current Outage"
+            value={facility.outageDuration > 0 ? `${facility.outageDuration}h` : 'None'}
+            sublabel={facility.outageDuration > 0 ? 'Ongoing' : 'Stable'}
+            color={facility.outageDuration > 0 ? '#ef4444' : '#22c55e'}
+          />
+        </div>
+
+        {/* Temperature Chart */}
+        <div style={{
+          background: 'rgba(30, 41, 59, 0.7)',
+          border: '1px solid rgba(56, 189, 248, 0.2)',
+          borderRadius: '1rem',
+          padding: '2rem',
+          marginBottom: '2rem'
+        }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1.5rem', color: '#f1f5f9' }}>
+            24-Hour Temperature History
+          </h3>
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={tempHistory}>
+              <defs>
+                <linearGradient id="modalTempGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4}/>
+                  <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" />
+              <XAxis dataKey="time" stroke="#94a3b8" style={{ fontSize: '0.75rem' }} />
+              <YAxis stroke="#94a3b8" style={{ fontSize: '0.75rem' }} domain={[0, 12]} />
+              <Tooltip
+                contentStyle={{
+                  background: 'rgba(15, 23, 42, 0.98)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderRadius: '0.5rem',
+                  color: '#f1f5f9'
+                }}
+              />
+              <Area type="monotone" dataKey="temperature" stroke="#38bdf8" strokeWidth={3} fill="url(#modalTempGradient)" />
+              <Line type="monotone" dataKey="targetMax" stroke="#ef4444" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+              <Line type="monotone" dataKey="targetMin" stroke="#ef4444" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Alert if present */}
+        {(facility.alertStatus || facility.powerStatus === 'Offline') && (
+          <div style={{
+            background: 'rgba(239, 68, 68, 0.15)',
+            border: '1px solid rgba(239, 68, 68, 0.4)',
+            borderRadius: '1rem',
+            padding: '1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem'
+          }}>
+            <AlertTriangle size={28} color="#ef4444" />
+            <div>
+              <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '1.1rem', marginBottom: '0.35rem' }}>
+                Active Alert
+              </div>
+              <div style={{ fontSize: '0.9rem', color: '#fca5a5', fontWeight: 500 }}>
+                {facility.powerStatus === 'Offline' 
+                  ? 'Power failure detected - facility currently offline'
+                  : 'Temperature outside safe storage range - immediate attention required'}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const MetricBox = ({ label, value, sublabel, color }) => (
+  <div style={{
+    background: 'rgba(30, 41, 59, 0.7)',
+    border: '1px solid rgba(56, 189, 248, 0.2)',
+    borderRadius: '0.75rem',
+    padding: '1.25rem'
+  }}>
+    <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '0.5rem', fontWeight: 700, textTransform: 'uppercase' }}>
+      {label}
+    </div>
+    <div style={{ fontSize: '1.75rem', fontWeight: 800, color: color, marginBottom: '0.25rem', lineHeight: 1 }}>
+      {value}
+    </div>
+    <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>
+      {sublabel}
+    </div>
+  </div>
+);
+
+export default FCTColdChainDashboard;
