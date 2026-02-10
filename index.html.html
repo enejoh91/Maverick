@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VaxTrack - Immunization Data Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #1E8449;
+      --primary-dark: #145A32;
+      --secondary: #D35400;
+      --accent: #2E86C1;
+      --bg-main: #F8F9FA;
+      --bg-card: #FFFFFF;
+      --text-primary: #1A1A1A;
+      --text-secondary: #6B7280;
+      --border: #E5E7EB;
+      --success: #27AE60;
+      --warning: #F39C12;
+      --danger: #E74C3C;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      padding: 1rem 2rem;
+      box-shadow: var(--shadow-lg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.5rem;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      background: rgba(255,255,255,0.15);
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Navigation */
+    .nav {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+    }
+
+    .nav-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 1rem 1.5rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .nav-btn:hover {
+      color: var(--primary);
+      background: rgba(30, 132, 73, 0.05);
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Main Content */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.125rem;
+    }
+
+    /* Form Elements */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .required {
+      color: var(--danger);
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      transition: all 0.2s;
+      background: var(--bg-card);
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 132, 73, 0.1);
+    }
+
+    .form-textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .form-checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem;
+      background: rgba(30, 132, 73, 0.05);
+      border-radius: 8px;
+    }
+
+    .form-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .btn-secondary {
+      background: var(--text-secondary);
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #4B5563;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    /* Stats Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      border-left: 4px solid transparent;
+      transition: transform 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stat-card.primary { border-left-color: var(--primary); }
+    .stat-card.secondary { border-left-color: var(--secondary); }
+    .stat-card.accent { border-left-color: var(--accent); }
+    .stat-card.warning { border-left-color: var(--warning); }
+
+    .stat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .stat-trend {
+      font-size: 0.8125rem;
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .stat-trend.positive { color: var(--success); }
+    .stat-trend.negative { color: var(--danger); }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+    }
+
+    .table th {
+      background: rgba(30, 132, 73, 0.08);
+      padding: 1rem;
+      text-align: left;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .table td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9375rem;
+    }
+
+    .table tr:hover {
+      background: rgba(30, 132, 73, 0.03);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge.success {
+      background: rgba(39, 174, 96, 0.15);
+      color: var(--success);
+    }
+
+    .badge.warning {
+      background: rgba(243, 156, 18, 0.15);
+      color: var(--warning);
+    }
+
+    .badge.danger {
+      background: rgba(231, 76, 60, 0.15);
+      color: var(--danger);
+    }
+
+    .badge.info {
+      background: rgba(46, 134, 193, 0.15);
+      color: var(--accent);
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      padding: 2rem;
+      overflow-y: auto;
+      animation: fadeIn 0.2s;
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: slideUp 0.3s;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(0,0,0,0.05);
+      cursor: pointer;
+      font-size: 1.25rem;
+      transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+      background: rgba(0,0,0,0.1);
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--bg-card);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 300px;
+      z-index: 2000;
+      animation: slideInRight 0.3s;
+      border-left: 4px solid var(--success);
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(100%); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast.active {
+      display: flex;
+    }
+
+    .toast-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.125rem;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      flex: 1;
+    }
+
+    .toast-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .toast-message {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    /* Quick Actions */
+    .quick-actions {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .action-card {
+      flex: 1;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: var(--shadow);
+    }
+
+    .action-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .action-card.secondary {
+      background: linear-gradient(135deg, var(--secondary) 0%, #B84B00 100%);
+    }
+
+    .action-card.accent {
+      background: linear-gradient(135deg, var(--accent) 0%, #1F6391 100%);
+    }
+
+    .action-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .action-desc {
+      font-size: 0.875rem;
+      opacity: 0.9;
+    }
+
+    /* Search */
+    .search-bar {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.875rem 1rem 0.875rem 3rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9375rem;
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 132, 73, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .empty-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .empty-desc {
+      font-size: 0.9375rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+
+      .header-content {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+      }
+
+      .nav-content {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-actions {
+        flex-direction: column;
+      }
+
+      .btn-group {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <div class="logo-icon">💉</div>
+        <span>VaxTrack</span>
+      </div>
+      <div class="sync-status">
+        <div class="sync-dot"></div>
+        <span>Offline Mode Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-content">
+      <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-btn" data-view="register">➕ Register Child</button>
+      <button class="nav-btn" data-view="vaccinate">💉 Record Vaccination</button>
+      <button class="nav-btn" data-view="children">👶 Children Records</button>
+      <button class="nav-btn" data-view="aefi">⚠️ AEFI Reports</button>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container">
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="view active">
+      <div class="stats-grid">
+        <div class="stat-card primary">
+          <div class="stat-header">
+            <span class="stat-label">Total Children Registered</span>
+            <div class="stat-icon" style="background: rgba(30, 132, 73, 0.15); color: var(--primary);">👶</div>
+          </div>
+          <div class="stat-value" id="total-children">0</div>
+          <div class="stat-trend positive">
+            <span>↗</span>
+            <span>New this month</span>
+          </div>
+        </div>
+
+        <div class="stat-card accent">
+          <div class="stat-header">
+            <span class="stat-label">Vaccinations Today</span>
+            <div class="stat-icon" style="background: rgba(46, 134, 193, 0.15); color: var(--accent);">💉</div>
+          </div>
+          <div class="stat-value" id="total-vaccinations">0</div>
+          <div class="stat-trend positive">
+            <span>↗</span>
+            <span>Target: 50/day</span>
+          </div>
+        </div>
+
+        <div class="stat-card warning">
+          <div class="stat-header">
+            <span class="stat-label">Due for Next Dose</span>
+            <div class="stat-icon" style="background: rgba(243, 156, 18, 0.15); color: var(--warning);">⏰</div>
+          </div>
+          <div class="stat-value" id="due-vaccinations">0</div>
+          <div class="stat-trend">
+            <span>Within 7 days</span>
+          </div>
+        </div>
+
+        <div class="stat-card secondary">
+          <div class="stat-header">
+            <span class="stat-label">AEFI Reports</span>
+            <div class="stat-icon" style="background: rgba(211, 84, 0, 0.15); color: var(--secondary);">⚠️</div>
+          </div>
+          <div class="stat-value" id="total-aefi">0</div>
+          <div class="stat-trend">
+            <span>This month</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <div class="action-card" onclick="switchView('register')">
+          <div class="action-title">
+            <span>➕</span>
+            <span>Register New Child</span>
+          </div>
+          <div class="action-desc">Add a new child to the immunization registry</div>
+        </div>
+
+        <div class="action-card secondary" onclick="switchView('vaccinate')">
+          <div class="action-title">
+            <span>💉</span>
+            <span>Record Vaccination</span>
+          </div>
+          <div class="action-desc">Log a vaccine administration event</div>
+        </div>
+
+        <div class="action-card accent" onclick="switchView('children')">
+          <div class="action-title">
+            <span>👶</span>
+            <span>View All Children</span>
+          </div>
+          <div class="action-desc">Search and manage child records</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-icon" style="background: rgba(243, 156, 18, 0.15); color: var(--warning);">📅</div>
+            <span>Upcoming Vaccinations (Next 7 Days)</span>
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Child Name</th>
+                <th>Child ID</th>
+                <th>Due Date</th>
+                <th>Vaccine</th>
+                <th>Parent Contact</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="upcoming-table">
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <div class="empty-icon">📅</div>
+                    <div class="empty-title">No upcoming vaccinations</div>
+                    <div class="empty-desc">Children due for vaccination will appear here</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Register Child View -->
+    <div id="register-view" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-icon" style="background: rgba(30, 132, 73, 0.15); color: var(--primary);">➕</div>
+            <span>Register New Child</span>
+          </div>
+        </div>
+        
+        <form id="register-form">
+          <h3 style="margin-bottom: 1rem; color: var(--text-primary); font-size: 1.125rem;">Child Information</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">First Name <span class="required">*</span></label>
+              <input type="text" class="form-input" name="firstName" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name <span class="required">*</span></label>
+              <input type="text" class="form-input" name="lastName" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date of Birth <span class="required">*</span></label>
+              <input type="date" class="form-input" name="dob" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sex <span class="required">*</span></label>
+              <select class="form-select" name="sex" required>
+                <option value="">Select...</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">LGA <span class="required">*</span></label>
+              <select class="form-select" name="lga" required>
+                <option value="">Select LGA...</option>
+                <option value="Abuja Municipal">Abuja Municipal</option>
+                <option value="Gwagwalada">Gwagwalada</option>
+                <option value="Kuje">Kuje</option>
+                <option value="Bwari">Bwari</option>
+                <option value="Kwali">Kwali</option>
+                <option value="Abaji">Abaji</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ward <span class="required">*</span></label>
+              <input type="text" class="form-input" name="ward" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Health Facility <span class="required">*</span></label>
+              <input type="text" class="form-input" name="facility" required>
+            </div>
+          </div>
+
+          <h3 style="margin: 2rem 0 1rem; color: var(--text-primary); font-size: 1.125rem;">Parent/Guardian Information</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Parent/Guardian Name <span class="required">*</span></label>
+              <input type="text" class="form-input" name="parentName" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Relationship <span class="required">*</span></label>
+              <select class="form-select" name="relationship" required>
+                <option value="">Select...</option>
+                <option value="Mother">Mother</option>
+                <option value="Father">Father</option>
+                <option value="Guardian">Guardian</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number <span class="required">*</span></label>
+              <input type="tel" class="form-input" name="phone" placeholder="+234..." required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Has WhatsApp?</label>
+              <select class="form-select" name="hasWhatsapp">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 1.5rem;">
+            <div class="form-checkbox-group">
+              <input type="checkbox" class="form-checkbox" name="consent" id="consent" required>
+              <label for="consent" style="font-size: 0.9375rem; cursor: pointer;">
+                I consent to receive vaccination reminders and health information via SMS, WhatsApp, and voice calls.
+              </label>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">💾 Register Child</button>
+            <button type="reset" class="btn btn-outline">🔄 Clear Form</button>
+            <button type="button" class="btn btn-secondary" onclick="testRegistration()">🧪 Test Registration</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Record Vaccination View -->
+    <div id="vaccinate-view" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-icon" style="background: rgba(46, 134, 193, 0.15); color: var(--accent);">💉</div>
+            <span>Record Vaccination</span>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="child-search" placeholder="Search by Child ID or Name...">
+        </div>
+
+        <div id="search-results" style="margin-bottom: 1.5rem;"></div>
+
+        <form id="vaccination-form" style="display: none;">
+          <h3 style="margin-bottom: 1rem; color: var(--text-primary); font-size: 1.125rem;">Selected Child</h3>
+          <div id="selected-child-info" class="card" style="background: rgba(30, 132, 73, 0.05); margin-bottom: 1.5rem;"></div>
+
+          <h3 style="margin-bottom: 1rem; color: var(--text-primary); font-size: 1.125rem;">Vaccination Details</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Vaccine <span class="required">*</span></label>
+              <select class="form-select" name="vaccine" required>
+                <option value="">Select vaccine...</option>
+                <option value="BCG">BCG</option>
+                <option value="OPV0">OPV 0 (Birth)</option>
+                <option value="HepB0">Hepatitis B (Birth)</option>
+                <option value="DPT-HepB-Hib1">DPT-HepB-Hib 1 (6 weeks)</option>
+                <option value="OPV1">OPV 1 (6 weeks)</option>
+                <option value="PCV1">PCV 1 (6 weeks)</option>
+                <option value="Rota1">Rotavirus 1 (6 weeks)</option>
+                <option value="DPT-HepB-Hib2">DPT-HepB-Hib 2 (10 weeks)</option>
+                <option value="OPV2">OPV 2 (10 weeks)</option>
+                <option value="PCV2">PCV 2 (10 weeks)</option>
+                <option value="Rota2">Rotavirus 2 (10 weeks)</option>
+                <option value="DPT-HepB-Hib3">DPT-HepB-Hib 3 (14 weeks)</option>
+                <option value="OPV3">OPV 3 (14 weeks)</option>
+                <option value="PCV3">PCV 3 (14 weeks)</option>
+                <option value="IPV">IPV (14 weeks)</option>
+                <option value="Measles1">Measles 1 (9 months)</option>
+                <option value="YellowFever">Yellow Fever (9 months)</option>
+                <option value="MenA">Meningitis A (9 months)</option>
+                <option value="Measles2">Measles 2 (15 months)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Dose Number <span class="required">*</span></label>
+              <select class="form-select" name="doseNumber" required>
+                <option value="">Select...</option>
+                <option value="1">1st Dose</option>
+                <option value="2">2nd Dose</option>
+                <option value="3">3rd Dose</option>
+                <option value="Booster">Booster</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date Administered <span class="required">*</span></label>
+              <input type="date" class="form-input" name="dateAdministered" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Batch Number <span class="required">*</span></label>
+              <input type="text" class="form-input" name="batchNumber" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vaccinator Name <span class="required">*</span></label>
+              <input type="text" class="form-input" name="vaccinator" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Site Type <span class="required">*</span></label>
+              <select class="form-select" name="siteType" required>
+                <option value="">Select...</option>
+                <option value="Fixed Facility">Fixed Facility</option>
+                <option value="Outreach">Outreach</option>
+                <option value="Campaign">Campaign</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 1.5rem;">
+            <label class="form-label">Notes (Optional)</label>
+            <textarea class="form-textarea" name="notes" placeholder="Any additional notes..."></textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">💉 Record Vaccination</button>
+            <button type="button" class="btn btn-danger" onclick="reportAEFI()">⚠️ Report AEFI</button>
+            <button type="button" class="btn btn-secondary" onclick="clearVaccinationForm()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Children Records View -->
+    <div id="children-view" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-icon" style="background: rgba(30, 132, 73, 0.15); color: var(--primary);">👶</div>
+            <span>Children Records</span>
+          </div>
+          <button class="btn btn-primary" onclick="downloadExcel()">📥 Download Excel</button>
+        </div>
+
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="children-search" placeholder="Search by name, ID, or parent phone...">
+        </div>
+
+        <div class="table-container">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Child ID</th>
+                <th>Name</th>
+                <th>DOB</th>
+                <th>Sex</th>
+                <th>LGA</th>
+                <th>Parent Contact</th>
+                <th>Last Vaccination</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="children-table">
+              <tr>
+                <td colspan="9">
+                  <div class="empty-state">
+                    <div class="empty-icon">👶</div>
+                    <div class="empty-title">No children registered yet</div>
+                    <div class="empty-desc">Register your first child to get started</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- AEFI Reports View -->
+    <div id="aefi-view" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-icon" style="background: rgba(211, 84, 0, 0.15); color: var(--secondary);">⚠️</div>
+            <span>AEFI Reports</span>
+          </div>
+          <button class="btn btn-primary" onclick="generateAEFIReport()">📄 Generate PDF Report</button>
+        </div>
+
+        <div class="table-container">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>Child Name</th>
+                <th>Vaccine</th>
+                <th>Date Reported</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="aefi-table">
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <div class="empty-icon">⚠️</div>
+                    <div class="empty-title">No AEFI reports</div>
+                    <div class="empty-desc">Adverse events will be tracked here</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AEFI Modal -->
+  <div id="aefi-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">⚠️ Report AEFI</h2>
+        <button class="modal-close" onclick="closeAEFIModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="aefi-form">
+          <div class="form-group">
+            <label class="form-label">Severity <span class="required">*</span></label>
+            <select class="form-select" name="severity" required>
+              <option value="">Select severity...</option>
+              <option value="Mild">Mild (minor reaction, no treatment needed)</option>
+              <option value="Moderate">Moderate (medical attention required)</option>
+              <option value="Severe">Severe (hospitalization required)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Symptoms <span class="required">*</span></label>
+            <textarea class="form-textarea" name="symptoms" placeholder="Describe symptoms observed..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Time of Onset <span class="required">*</span></label>
+            <input type="datetime-local" class="form-input" name="onset" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Action Taken</label>
+            <textarea class="form-textarea" name="action" placeholder="Treatment provided, referrals made..."></textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-danger">⚠️ Submit AEFI Report</button>
+            <button type="button" class="btn btn-secondary" onclick="closeAEFIModal()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Child Details Modal -->
+  <div id="child-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">👶 Child Details</h2>
+        <button class="modal-close" onclick="closeChildModal()">×</button>
+      </div>
+      <div class="modal-body" id="child-modal-content">
+        <!-- Content populated by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">
+    <div class="toast-icon" id="toast-icon">✓</div>
+    <div class="toast-content">
+      <div class="toast-title" id="toast-title">Success</div>
+      <div class="toast-message" id="toast-message">Operation completed successfully</div>
+    </div>
+  </div>
+
+  <script>
+    // Data Storage (LocalStorage for offline-first capability)
+    const DB = {
+      children: JSON.parse(localStorage.getItem('vaxtrack_children') || '[]'),
+      vaccinations: JSON.parse(localStorage.getItem('vaxtrack_vaccinations') || '[]'),
+      aefi: JSON.parse(localStorage.getItem('vaxtrack_aefi') || '[]'),
+      
+      save() {
+        localStorage.setItem('vaxtrack_children', JSON.stringify(this.children));
+        localStorage.setItem('vaxtrack_vaccinations', JSON.stringify(this.vaccinations));
+        localStorage.setItem('vaxtrack_aefi', JSON.stringify(this.aefi));
+      }
+    };
+
+    // Current state
+    let currentChild = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      updateDashboard();
+      setupEventListeners();
+      
+      // Set today's date as default for vaccination
+      const today = new Date().toISOString().split('T')[0];
+      document.querySelector('[name="dateAdministered"]').value = today;
+    });
+
+    // Navigation
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      
+      document.getElementById(`${viewName}-view`).classList.add('active');
+      document.querySelector(`[data-view="${viewName}"]`).classList.add('active');
+      
+      if (viewName === 'dashboard') updateDashboard();
+      if (viewName === 'children') renderChildrenTable();
+    }
+
+    // Event Listeners
+    function setupEventListeners() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      const registerForm = document.getElementById('register-form');
+      if (registerForm) {
+        registerForm.addEventListener('submit', handleRegister);
+        console.log('✓ Registration form event listener attached');
+      } else {
+        console.error('✗ Registration form not found!');
+      }
+      
+      document.getElementById('vaccination-form').addEventListener('submit', handleVaccination);
+      document.getElementById('aefi-form').addEventListener('submit', handleAEFI);
+      document.getElementById('child-search').addEventListener('input', handleChildSearch);
+      document.getElementById('children-search').addEventListener('input', filterChildren);
+    }
+
+    // Generate unique ID
+    function generateID(prefix) {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    }
+
+    // Test Registration Function
+    function testRegistration() {
+      console.log('Test registration started');
+      
+      const testChild = {
+        id: generateID('VXT'),
+        firstName: 'Test',
+        lastName: 'Child',
+        dob: '2024-01-15',
+        sex: 'Male',
+        lga: 'Abuja Municipal',
+        ward: 'Test Ward',
+        facility: 'Test Facility',
+        parent: {
+          name: 'Test Parent',
+          relationship: 'Mother',
+          phone: '+2348012345678',
+          hasWhatsapp: 'Yes'
+        },
+        consent: true,
+        registeredAt: new Date().toISOString(),
+        vaccinations: []
+      };
+
+      console.log('Test child data:', testChild);
+
+      DB.children.push(testChild);
+      DB.save();
+
+      console.log('Test child saved. Total children:', DB.children.length);
+
+      showToast('Success', `Test child registered! ID: ${testChild.id}`, 'success');
+      updateDashboard();
+      renderChildrenTable();
+    }
+
+    // Child Registration
+    function handleRegister(e) {
+      e.preventDefault();
+      console.log('Registration form submitted');
+      
+      try {
+        const formData = new FormData(e.target);
+        
+        // Validate required fields
+        const firstName = formData.get('firstName');
+        const lastName = formData.get('lastName');
+        
+        if (!firstName || !lastName) {
+          showToast('Error', 'Please fill in all required fields', 'error');
+          return;
+        }
+        
+        const child = {
+          id: generateID('VXT'),
+          firstName: firstName,
+          lastName: lastName,
+          dob: formData.get('dob'),
+          sex: formData.get('sex'),
+          lga: formData.get('lga'),
+          ward: formData.get('ward'),
+          facility: formData.get('facility'),
+          parent: {
+            name: formData.get('parentName'),
+            relationship: formData.get('relationship'),
+            phone: formData.get('phone'),
+            hasWhatsapp: formData.get('hasWhatsapp')
+          },
+          consent: formData.get('consent') === 'on',
+          registeredAt: new Date().toISOString(),
+          vaccinations: []
+        };
+
+        console.log('Child data:', child);
+
+        DB.children.push(child);
+        DB.save();
+
+        console.log('Child saved to database');
+
+        showToast('Success', `${child.firstName} ${child.lastName} registered successfully! ID: ${child.id}`, 'success');
+        e.target.reset();
+        updateDashboard();
+        
+        // Simulate WhatsApp card send
+        setTimeout(() => {
+          if (child.parent.hasWhatsapp === 'Yes') {
+            showToast('WhatsApp Sent', `Digital vaccination card sent to ${child.parent.phone}`, 'success');
+          } else {
+            showToast('SMS Sent', `Registration confirmation sent to ${child.parent.phone}`, 'success');
+          }
+        }, 1500);
+      } catch (error) {
+        console.error('Registration error:', error);
+        showToast('Error', 'Failed to register child. Please try again.', 'error');
+      }
+    }
+
+    // Child Search
+    function handleChildSearch(e) {
+      const query = e.target.value.toLowerCase();
+      const results = DB.children.filter(c => 
+        c.id.toLowerCase().includes(query) ||
+        `${c.firstName} ${c.lastName}`.toLowerCase().includes(query)
+      );
+
+      const container = document.getElementById('search-results');
+      
+      if (query.length < 2) {
+        container.innerHTML = '';
+        return;
+      }
+
+      if (results.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding: 1.5rem;">
+            <div class="empty-title">No children found</div>
+            <div class="empty-desc">Try searching with a different ID or name</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = results.map(child => `
+        <div class="card" style="margin-bottom: 0.75rem; padding: 1rem; cursor: pointer; transition: all 0.2s;"
+             onclick="selectChild('${child.id}')"
+             onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-2px)'"
+             onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 600; margin-bottom: 0.25rem;">${child.firstName} ${child.lastName}</div>
+              <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                ID: ${child.id} • DOB: ${formatDate(child.dob)} • ${child.sex}
+              </div>
+            </div>
+            <button class="btn btn-primary" style="padding: 0.5rem 1rem;">Select →</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectChild(childId) {
+      currentChild = DB.children.find(c => c.id === childId);
+      document.getElementById('child-search').value = '';
+      document.getElementById('search-results').innerHTML = '';
+      
+      document.getElementById('selected-child-info').innerHTML = `
+        <div style="padding: 1rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+            <div>
+              <div style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">
+                ${currentChild.firstName} ${currentChild.lastName}
+              </div>
+              <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                ID: ${currentChild.id} • DOB: ${formatDate(currentChild.dob)} • Age: ${calculateAge(currentChild.dob)}
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.875rem; color: var(--text-secondary);">Parent/Guardian</div>
+              <div style="font-weight: 500;">${currentChild.parent.name}</div>
+              <div style="font-size: 0.875rem;">${currentChild.parent.phone}</div>
+            </div>
+          </div>
+          <div style="padding: 0.75rem; background: white; border-radius: 8px;">
+            <strong>Previous Vaccinations:</strong> ${currentChild.vaccinations.length || 0}
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('vaccination-form').style.display = 'block';
+    }
+
+    // Vaccination Recording
+    function handleVaccination(e) {
+      e.preventDefault();
+      if (!currentChild) return;
+
+      const formData = new FormData(e.target);
+      
+      const vaccination = {
+        id: generateID('VAX'),
+        childId: currentChild.id,
+        vaccine: formData.get('vaccine'),
+        doseNumber: formData.get('doseNumber'),
+        dateAdministered: formData.get('dateAdministered'),
+        batchNumber: formData.get('batchNumber'),
+        vaccinator: formData.get('vaccinator'),
+        siteType: formData.get('siteType'),
+        notes: formData.get('notes'),
+        gpsLocation: 'Simulated GPS: 9.0765° N, 7.3986° E', // Would be actual GPS
+        recordedAt: new Date().toISOString()
+      };
+
+      DB.vaccinations.push(vaccination);
+      currentChild.vaccinations.push(vaccination.id);
+      
+      // Update child record
+      const childIndex = DB.children.findIndex(c => c.id === currentChild.id);
+      DB.children[childIndex] = currentChild;
+      
+      DB.save();
+
+      showToast('Success', `Vaccination recorded for ${currentChild.firstName} ${currentChild.lastName}`, 'success');
+      
+      // Simulate notifications
+      setTimeout(() => {
+        if (currentChild.parent.hasWhatsapp === 'Yes') {
+          showToast('WhatsApp Sent', 'Digital vaccination card sent to parent', 'success');
+        } else {
+          showToast('SMS Sent', 'Vaccination confirmation sent via SMS', 'success');
+        }
+      }, 1500);
+
+      clearVaccinationForm();
+      updateDashboard();
+    }
+
+    function clearVaccinationForm() {
+      currentChild = null;
+      document.getElementById('vaccination-form').reset();
+      document.getElementById('vaccination-form').style.display = 'none';
+      document.getElementById('selected-child-info').innerHTML = '';
+    }
+
+    // AEFI Reporting
+    function reportAEFI() {
+      if (!currentChild) {
+        showToast('Error', 'Please select a child first', 'error');
+        return;
+      }
+      document.getElementById('aefi-modal').classList.add('active');
+    }
+
+    function handleAEFI(e) {
+      e.preventDefault();
+      if (!currentChild) return;
+
+      const formData = new FormData(e.target);
+      
+      const aefi = {
+        id: generateID('AEFI'),
+        childId: currentChild.id,
+        childName: `${currentChild.firstName} ${currentChild.lastName}`,
+        vaccine: currentChild.vaccinations[currentChild.vaccinations.length - 1] || 'Unknown',
+        severity: formData.get('severity'),
+        symptoms: formData.get('symptoms'),
+        onset: formData.get('onset'),
+        action: formData.get('action'),
+        reportedAt: new Date().toISOString(),
+        reportedBy: 'Current User', // Would be actual user
+        status: 'Reported'
+      };
+
+      DB.aefi.push(aefi);
+      DB.save();
+
+      showToast('AEFI Reported', 'Supervisor and nearest facility have been alerted', 'warning');
+      
+      closeAEFIModal();
+      updateDashboard();
+      renderAEFITable();
+    }
+
+    function closeAEFIModal() {
+      document.getElementById('aefi-modal').classList.remove('active');
+      document.getElementById('aefi-form').reset();
+    }
+
+    // Dashboard Updates
+    function updateDashboard() {
+      document.getElementById('total-children').textContent = DB.children.length;
+      
+      const today = new Date().toISOString().split('T')[0];
+      const todayVaccinations = DB.vaccinations.filter(v => 
+        v.dateAdministered === today
+      ).length;
+      document.getElementById('total-vaccinations').textContent = todayVaccinations;
+      
+      document.getElementById('due-vaccinations').textContent = calculateDueVaccinations();
+      document.getElementById('total-aefi').textContent = DB.aefi.length;
+      
+      renderUpcomingTable();
+    }
+
+    function calculateDueVaccinations() {
+      // Simplified calculation - would use proper immunization schedule
+      return Math.floor(DB.children.length * 0.3);
+    }
+
+    function renderUpcomingTable() {
+      const tbody = document.getElementById('upcoming-table');
+      // This would calculate based on immunization schedule
+      // For demo, showing empty state
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">📅</div>
+              <div class="empty-title">No upcoming vaccinations</div>
+              <div class="empty-desc">Children due for vaccination will appear here</div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    // Children Table
+    function renderChildrenTable() {
+      const tbody = document.getElementById('children-table');
+      
+      if (DB.children.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9">
+              <div class="empty-state">
+                <div class="empty-icon">👶</div>
+                <div class="empty-title">No children registered yet</div>
+                <div class="empty-desc">Register your first child to get started</div>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = DB.children.map(child => {
+        const lastVax = child.vaccinations.length > 0 
+          ? DB.vaccinations.find(v => v.id === child.vaccinations[child.vaccinations.length - 1])
+          : null;
+        
+        const status = child.vaccinations.length === 0 ? 'new' :
+                      child.vaccinations.length < 5 ? 'partial' : 'complete';
+        
+        return `
+          <tr>
+            <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 600;">${child.id}</td>
+            <td><strong>${child.firstName} ${child.lastName}</strong></td>
+            <td>${formatDate(child.dob)}</td>
+            <td>${child.sex}</td>
+            <td>${child.lga}</td>
+            <td>${child.parent.phone}</td>
+            <td>${lastVax ? formatDate(lastVax.dateAdministered) : 'None'}</td>
+            <td>
+              <span class="badge ${status === 'complete' ? 'success' : status === 'partial' ? 'warning' : 'info'}">
+                ${status === 'complete' ? 'Complete' : status === 'partial' ? 'Partial' : 'New'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8125rem;" 
+                      onclick="viewChildDetails('${child.id}')">
+                View
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterChildren(e) {
+      const query = e.target.value.toLowerCase();
+      const rows = document.querySelectorAll('#children-table tr');
+      
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    }
+
+    function viewChildDetails(childId) {
+      const child = DB.children.find(c => c.id === childId);
+      const vaccinations = DB.vaccinations.filter(v => v.childId === childId);
+      
+      const content = `
+        <div style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom: 1rem;">Basic Information</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+            <div><strong>Full Name:</strong> ${child.firstName} ${child.lastName}</div>
+            <div><strong>Child ID:</strong> ${child.id}</div>
+            <div><strong>Date of Birth:</strong> ${formatDate(child.dob)}</div>
+            <div><strong>Age:</strong> ${calculateAge(child.dob)}</div>
+            <div><strong>Sex:</strong> ${child.sex}</div>
+            <div><strong>LGA:</strong> ${child.lga}</div>
+            <div><strong>Ward:</strong> ${child.ward}</div>
+            <div><strong>Facility:</strong> ${child.facility}</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom: 1rem;">Parent/Guardian</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+            <div><strong>Name:</strong> ${child.parent.name}</div>
+            <div><strong>Relationship:</strong> ${child.parent.relationship}</div>
+            <div><strong>Phone:</strong> ${child.parent.phone}</div>
+            <div><strong>WhatsApp:</strong> ${child.parent.hasWhatsapp}</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="margin-bottom: 1rem;">Vaccination History (${vaccinations.length})</h3>
+          ${vaccinations.length === 0 ? '<p style="color: var(--text-secondary);">No vaccinations recorded yet</p>' : `
+            <div style="max-height: 300px; overflow-y: auto;">
+              ${vaccinations.map(v => `
+                <div style="padding: 1rem; background: rgba(30, 132, 73, 0.05); border-radius: 8px; margin-bottom: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <strong>${v.vaccine}</strong>
+                    <span style="font-size: 0.875rem; color: var(--text-secondary);">${formatDate(v.dateAdministered)}</span>
+                  </div>
+                  <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                    Dose ${v.doseNumber} • Batch: ${v.batchNumber} • ${v.siteType}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+      
+      document.getElementById('child-modal-content').innerHTML = content;
+      document.getElementById('child-modal').classList.add('active');
+    }
+
+    function closeChildModal() {
+      document.getElementById('child-modal').classList.remove('active');
+    }
+
+    // AEFI Table
+    function renderAEFITable() {
+      const tbody = document.getElementById('aefi-table');
+      
+      if (DB.aefi.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <div class="empty-icon">⚠️</div>
+                <div class="empty-title">No AEFI reports</div>
+                <div class="empty-desc">Adverse events will be tracked here</div>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = DB.aefi.map(aefi => `
+        <tr>
+          <td style="font-family: 'IBM Plex Mono', monospace; font-weight: 600;">${aefi.id}</td>
+          <td><strong>${aefi.childName}</strong></td>
+          <td>${aefi.vaccine}</td>
+          <td>${formatDate(aefi.reportedAt.split('T')[0])}</td>
+          <td>
+            <span class="badge ${aefi.severity === 'Mild' ? 'info' : aefi.severity === 'Moderate' ? 'warning' : 'danger'}">
+              ${aefi.severity}
+            </span>
+          </td>
+          <td><span class="badge warning">${aefi.status}</span></td>
+          <td>
+            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.8125rem;">
+              View Details
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Utility Functions
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-NG', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+    }
+
+    function calculateAge(dob) {
+      const today = new Date();
+      const birthDate = new Date(dob);
+      let months = (today.getFullYear() - birthDate.getFullYear()) * 12;
+      months += today.getMonth() - birthDate.getMonth();
+      
+      if (months < 1) {
+        const days = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
+        return `${days} days`;
+      } else if (months < 24) {
+        return `${months} months`;
+      } else {
+        const years = Math.floor(months / 12);
+        return `${years} year${years > 1 ? 's' : ''}`;
+      }
+    }
+
+    function showToast(title, message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      
+      icon.textContent = type === 'success' ? '✓' : type === 'warning' ? '⚠' : '✗';
+      icon.style.background = type === 'success' ? 'rgba(39, 174, 96, 0.15)' : 
+                             type === 'warning' ? 'rgba(243, 156, 18, 0.15)' : 
+                             'rgba(231, 76, 60, 0.15)';
+      icon.style.color = type === 'success' ? 'var(--success)' : 
+                        type === 'warning' ? 'var(--warning)' : 
+                        'var(--danger)';
+      
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-message').textContent = message;
+      
+      toast.classList.add('active');
+      
+      setTimeout(() => {
+        toast.classList.remove('active');
+      }, 4000);
+    }
+
+    // Export Functions
+    function downloadExcel() {
+      showToast('Download Started', 'Excel report will be ready in a moment', 'success');
+      
+      // In a real app, this would generate an actual Excel file
+      setTimeout(() => {
+        showToast('Download Complete', 'VaxTrack_Children_Report.xlsx downloaded', 'success');
+      }, 2000);
+    }
+
+    function generateAEFIReport() {
+      showToast('Generating PDF', 'AEFI report for NAFDAC submission', 'success');
+      
+      setTimeout(() => {
+        showToast('PDF Ready', 'Report generated and ready for submission', 'success');
+      }, 2000);
+    }
+
+    // Close modals on background click
+    document.getElementById('aefi-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'aefi-modal') closeAEFIModal();
+    });
+
+    document.getElementById('child-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'child-modal') closeChildModal();
+    });
+  </script>
+
+</body>
+</html>
